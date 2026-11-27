@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 /// Konfigurasi URL dan Endpoint API Backend
 class ApiConstants {
   ApiConstants._();
-  static const String customBaseUrl = 'http://192.168.13.115:3000';//domain https://api.example.com
+  static const String customBaseUrl =
+      'http://192.168.13.100:3000'; //domain https://api.example.com
 
   static String get baseUrl {
     if (customBaseUrl.isNotEmpty) {

@@ -7,6 +7,7 @@ import 'app/data/providers/api_provider.dart';
 import 'app/data/repositories/auth_repository.dart';
 import 'app/data/repositories/todo_repository.dart';
 import 'app/data/services/auth_service.dart';
+import 'app/data/services/notification_service.dart';
 import 'app/routes/app_pages.dart';
 
 void main() async {
@@ -17,6 +18,7 @@ void main() async {
 
   // Inisialisasi Global Services & Providers
   final authService = await Get.putAsync(() => AuthService().init());
+  await Get.putAsync(() => NotificationService().init());
   Get.put(ApiProvider(), permanent: true);
   Get.lazyPut(() => AuthRepository(apiProvider: Get.find()), fenix: true);
   Get.lazyPut(() => TodoRepository(apiProvider: Get.find()), fenix: true);

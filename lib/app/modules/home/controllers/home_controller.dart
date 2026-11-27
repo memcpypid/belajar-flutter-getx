@@ -6,6 +6,7 @@ import '../../../data/models/user_model.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/todo_repository.dart';
 import '../../../data/services/auth_service.dart';
+import '../../../data/services/notification_service.dart';
 import '../../../data/services/storage_service.dart';
 
 class HomeController extends GetxController {
@@ -65,6 +66,26 @@ class HomeController extends GetxController {
     fetchTodos();
   }
 
+  // ─── NOTIFICATION HELPER ───
+  NotificationService? get _notif =>
+      Get.isRegistered<NotificationService>() ? NotificationService.to : null;
+
+  /// Kirim welcome notification setelah todos berhasil dimuat
+  void _sendWelcomeNotification() {
+    final user = currentUser;
+    if (user != null && activeTodos > 0) {
+      _notif?.showWelcomeSummary(
+        activeTodos: activeTodos,
+        userName: user.name,
+      );
+    }
+  }
+
+  /// Jadwalkan daily reminder berdasarkan jumlah todo aktif saat ini
+  void _updateDailyReminder() {
+    _notif?.scheduleDailyReminder(activeTodosCount: activeTodos);
+  }
+
   /// Inisialisasi storage service & load theme
   Future<void> _initThemeAndStorage() async {
     await _getStorageService.init();
@@ -87,6 +108,10 @@ class HomeController extends GetxController {
 
       // Simpan ke local cache untuk offline persistence
       await currentStorage.saveTodos(todos.toList());
+
+      // Kirim welcome notification & update daily reminder
+      _sendWelcomeNotification();
+      _updateDailyReminder();
     } catch (e) {
       // Jika koneksi server bermasalah, gunakan data tersimpan di local cache
       final cached = await currentStorage.loadTodos();
@@ -126,6 +151,15 @@ class HomeController extends GetxController {
       todos.insert(0, newTodo);
       await currentStorage.saveTodos(todos.toList());
 
+      // 🔔 Notifikasi: todo berhasil ditambahkan
+      await _notif?.showTodoAdded(
+        todoTitle: newTodo.title,
+        priority: newTodo.priority,
+      );
+
+      // Update daily reminder dengan jumlah todo terbaru
+      _updateDailyReminder();
+
       Get.snackbar(
         'Berhasil Ditambahkan',
         'Tugas "${newTodo.title}" berhasil disimpan di server',
@@ -162,6 +196,12 @@ class HomeController extends GetxController {
       todos[index] = updated;
       todos.refresh();
       await currentStorage.saveTodos(todos.toList());
+
+      // 🔔 Notifikasi: hanya saat di-mark SELESAI (bukan di-uncheck)
+      if (updated.isCompleted) {
+        await _notif?.showTodoCompleted(todoTitle: updated.title);
+        _updateDailyReminder(); // Update reminder karena jumlah todo aktif berkurang
+      }
     } catch (e) {
       // Revert if API failed
       todos[index] = original;

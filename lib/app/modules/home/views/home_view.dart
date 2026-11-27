@@ -1,5 +1,6 @@
 import 'package:belajar_flutter_get/app/core/theme/app_colors.dart';
 import 'package:belajar_flutter_get/app/data/models/todo_model.dart';
+import 'package:belajar_flutter_get/app/data/services/notification_service.dart';
 import 'package:belajar_flutter_get/app/data/services/storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -132,6 +133,30 @@ class HomeView extends GetView<HomeController> {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
+              // 🔔 Test Notification Button
+              GestureDetector(
+                onTap: () => _showNotificationTestSheet(),
+                child: Tooltip(
+                  message: 'Test Notifikasi',
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Icons.notifications_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -188,6 +213,191 @@ class HomeView extends GetView<HomeController> {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  // ─────────────────── NOTIFICATION TEST SHEET ───────────────────
+  void _showNotificationTestSheet() {
+    final notif = Get.isRegistered<NotificationService>()
+        ? NotificationService.to
+        : null;
+
+    Get.bottomSheet(
+      Container(
+        decoration: BoxDecoration(
+          color: AppColors.cardBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              '🔔 Test Notifikasi',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Coba berbagai jenis local notification yang tersedia.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 20),
+            _buildNotifTestTile(
+              icon: Icons.add_task_rounded,
+              color: AppColors.primary,
+              title: 'Simulasi: Tambah Todo',
+              subtitle: 'Notifikasi muncul saat todo berhasil ditambahkan',
+              onTap: () {
+                Get.back();
+                notif?.showTodoAdded(
+                  todoTitle: 'Beli kopi & roti bakar',
+                  priority: 'high',
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            _buildNotifTestTile(
+              icon: Icons.check_circle_rounded,
+              color: const Color(0xFF2ED573),
+              title: 'Simulasi: Todo Selesai',
+              subtitle: 'Notifikasi muncul saat todo di-mark completed',
+              onTap: () {
+                Get.back();
+                notif?.showTodoCompleted(todoTitle: 'Meeting dengan klien');
+              },
+            ),
+            const SizedBox(height: 10),
+            _buildNotifTestTile(
+              icon: Icons.waving_hand_rounded,
+              color: const Color(0xFFFFBE0B),
+              title: 'Simulasi: Welcome Summary',
+              subtitle: 'Ringkasan todo aktif saat app dibuka',
+              onTap: () {
+                Get.back();
+                notif?.showWelcomeSummary(
+                  activeTodos: controller.activeTodos,
+                  userName: controller.currentUser?.name ?? 'Bos',
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            _buildNotifTestTile(
+              icon: Icons.alarm_rounded,
+              color: const Color(0xFF48C6EF),
+              title: 'Jadwalkan Daily Reminder',
+              subtitle: 'Pengingat otomatis setiap hari jam 09:00 WIB',
+              onTap: () {
+                Get.back();
+                notif?.scheduleDailyReminder(
+                  activeTodosCount: controller.activeTodos,
+                );
+                Get.snackbar(
+                  '⏰ Reminder Dijadwalkan!',
+                  'Kamu akan diingatkan setiap hari jam 09:00 WIB.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: AppColors.cardBg,
+                  colorText: AppColors.textPrimary,
+                  duration: const Duration(seconds: 3),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            _buildNotifTestTile(
+              icon: Icons.notifications_off_rounded,
+              color: AppColors.high,
+              title: 'Batalkan Semua Notifikasi',
+              subtitle: 'Hapus semua notifikasi & reminder yang terjadwal',
+              onTap: () {
+                Get.back();
+                notif?.cancelAll();
+                Get.snackbar(
+                  'Notifikasi Dibatalkan',
+                  'Semua jadwal notifikasi telah dihapus.',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: AppColors.cardBg,
+                  colorText: AppColors.textPrimary,
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+      isScrollControlled: true,
+    );
+  }
+
+  Widget _buildNotifTestTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Center(child: Icon(icon, color: color, size: 20)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded,
+                color: AppColors.textMuted, size: 20),
+          ],
+        ),
       ),
     );
   }
