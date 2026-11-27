@@ -13,7 +13,7 @@ class TodoModel {
     this.isCompleted = false,
     required this.createdAt,
     this.priority = 'medium',
-  });//Constructor
+  });
 
   TodoModel copyWith({
     String? id,
@@ -39,20 +39,32 @@ class TodoModel {
       'title': title,
       'description': description,
       'isCompleted': isCompleted,
+      'is_completed': isCompleted,
       'createdAt': createdAt.toIso8601String(),
+      'created_at': createdAt.toIso8601String(),
       'priority': priority,
     };
   }
 
   factory TodoModel.fromJson(Map<String, dynamic> json) {
+    DateTime parsedDate = DateTime.now();
+    final rawDate = json['createdAt'] ?? json['created_at'];
+    if (rawDate != null) {
+      final parsed = DateTime.tryParse(rawDate.toString());
+      if (parsed != null) parsedDate = parsed;
+    }
+
+    final rawCompleted = json['isCompleted'] ?? json['is_completed'];
+    final bool completed = rawCompleted is bool
+        ? rawCompleted
+        : (rawCompleted == 1 || rawCompleted == 'true');
+
     return TodoModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
+      id: json['id']?.toString() ?? '',
+      title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
-      isCompleted: json['isCompleted'] as bool? ?? false,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
+      isCompleted: completed,
+      createdAt: parsedDate,
       priority: json['priority'] as String? ?? 'medium',
     );
   }

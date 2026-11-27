@@ -3,17 +3,31 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
+import 'app/data/providers/api_provider.dart';
+import 'app/data/repositories/auth_repository.dart';
+import 'app/data/repositories/todo_repository.dart';
+import 'app/data/services/auth_service.dart';
 import 'app/routes/app_pages.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi local storage GetStorage
   await GetStorage.init();
+
+  // Inisialisasi Global Services & Providers
+  final authService = await Get.putAsync(() => AuthService().init());
+  Get.put(ApiProvider(), permanent: true);
+  Get.lazyPut(() => AuthRepository(apiProvider: Get.find()), fenix: true);
+  Get.lazyPut(() => TodoRepository(apiProvider: Get.find()), fenix: true);
+
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
     ),
   );
+
   runApp(
     GetMaterialApp(
       title: "Todo List - GetX",
@@ -21,7 +35,7 @@ void main() async {
       themeMode: ThemeMode.dark,
       theme: _lightTheme(),
       darkTheme: _darkTheme(),
-      initialRoute: AppPages.INITIAL,
+      initialRoute: authService.isLoggedIn ? Routes.HOME : Routes.LOGIN,
       getPages: AppPages.routes,
     ),
   );

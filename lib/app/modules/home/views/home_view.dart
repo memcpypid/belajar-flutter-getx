@@ -33,74 +33,109 @@ class HomeView extends GetView<HomeController> {
   // ─────────────────── HEADER ───────────────────
   Widget _buildHeader() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              Text(
-                'My Tasks',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.5,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      controller.currentUser != null
+                          ? 'Halo, ${controller.currentUser!.name}! 👋'
+                          : 'My Tasks',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -0.5,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Obx(
+                      () => Text(
+                        '${controller.activeTodos} tugas tersisa',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(width: 8),
+              // Theme toggle button
               Obx(
-                () => Text(
-                  '${controller.activeTodos} tugas tersisa',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
+                () => GestureDetector(
+                  onTap: controller.toggleTheme,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 300),
+                        transitionBuilder: (child, animation) => RotationTransition(
+                          turns: animation,
+                          child: FadeTransition(opacity: animation, child: child),
+                        ),
+                        child: controller.isDarkMode.value
+                            ? const Icon(
+                                Icons.light_mode_rounded,
+                                key: ValueKey('light'),
+                                color: Color(0xFFFFBE0B),
+                                size: 20,
+                              )
+                            : const Icon(
+                                Icons.dark_mode_rounded,
+                                key: ValueKey('dark'),
+                                color: Color(0xFF6C63FF),
+                                size: 20,
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Logout Button
+              GestureDetector(
+                onTap: controller.logout,
+                child: Tooltip(
+                  message: 'Keluar dari akun',
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.logout_rounded,
+                        color: AppColors.high,
+                        size: 20,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          const Spacer(),
-          // Theme toggle button
-          Obx(
-            () => GestureDetector(
-              onTap: controller.toggleTheme,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.cardBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Center(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    transitionBuilder: (child, animation) => RotationTransition(
-                      turns: animation,
-                      child: FadeTransition(opacity: animation, child: child),
-                    ),
-                    child: controller.isDarkMode.value
-                        ? const Icon(
-                            Icons.light_mode_rounded,
-                            key: ValueKey('light'),
-                            color: Color(0xFFFFBE0B),
-                            size: 22,
-                          )
-                        : const Icon(
-                            Icons.dark_mode_rounded,
-                            key: ValueKey('dark'),
-                            color: Color(0xFF6C63FF),
-                            size: 22,
-                          ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          // Storage Provider Switcher Button (Bisa ganti antara GetStorage & SharedPreferences)
+          const SizedBox(height: 12),
+          // Storage Provider Switcher Button (GetStorage & SharedPreferences)
           Obx(
             () {
               final isGetStorage =
@@ -113,48 +148,40 @@ class HomeView extends GetView<HomeController> {
                         : StorageProviderType.getStorage,
                   );
                 },
-                child: Tooltip(
-                  message: 'Klik untuk beralih storage: ${controller.currentStorage.name}',
-                  child: Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: isGetStorage
-                            ? const [Color(0xFF6C63FF), Color(0xFF48C6EF)]
-                            : const [Color(0xFFFF9F43), Color(0xFFFF5252)],
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: isGetStorage ? const Color(0xFF48C6EF) : const Color(0xFFFF9F43),
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (isGetStorage
-                                  ? const Color(0xFF6C63FF)
-                                  : const Color(0xFFFF9F43))
-                              .withValues(alpha: 0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Cache: ${controller.currentStorage.name}',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isGetStorage ? Icons.bolt_rounded : Icons.inventory_2_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          isGetStorage ? 'GetStorage' : 'SharedPref',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.swap_horiz_rounded,
+                        size: 16,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -395,12 +422,36 @@ class HomeView extends GetView<HomeController> {
   Widget _buildTodoList() {
     return Obx(() {
       AppColors.isDark; // track AppColors._isDark for theme changes
+      if (controller.isLoading.value && controller.todos.isEmpty) {
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        );
+      }
       final items = controller.filteredTodos;
-      if (items.isEmpty) return _buildEmptyState();
-      return ListView.builder(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 100),
-        itemCount: items.length,
-        itemBuilder: (context, index) => _buildTodoCard(items[index]),
+      if (items.isEmpty) {
+        return RefreshIndicator(
+          onRefresh: controller.fetchTodos,
+          color: AppColors.primary,
+          backgroundColor: AppColors.cardBg,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: 350,
+              child: _buildEmptyState(),
+            ),
+          ),
+        );
+      }
+      return RefreshIndicator(
+        onRefresh: controller.fetchTodos,
+        color: AppColors.primary,
+        backgroundColor: AppColors.cardBg,
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 100),
+          itemCount: items.length,
+          itemBuilder: (context, index) => _buildTodoCard(items[index]),
+        ),
       );
     });
   }
