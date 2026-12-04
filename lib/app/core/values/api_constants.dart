@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 class ApiConstants {
   ApiConstants._();
   static const String customBaseUrl =
-      'http://192.168.13.100:3000'; //domain https://api.example.com
+      'http://192.168.13.111:3000'; //domain https://api.example.com
 
   static String get baseUrl {
     if (customBaseUrl.isNotEmpty) {

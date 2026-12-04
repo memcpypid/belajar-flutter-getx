@@ -26,6 +26,7 @@ class NotificationService extends GetxService {
   // ─── CHANNEL IDs (Android) ───
   static const String _channelTodo = 'todo_channel';
   static const String _channelReminder = 'reminder_channel';
+  static const String channelPush = 'push_notification_channel';
 
   final RxBool isPermissionGranted = false.obs;
 
@@ -55,9 +56,28 @@ class NotificationService extends GetxService {
       onDidReceiveNotificationResponse: _onNotificationTapped,
     );
 
+    await _createPushNotificationChannel();
     await _requestPermissions();
 
     return this;
+  }
+
+  /// Buat notification channel high-importance untuk FCM Push Notification (Android 8+)
+  Future<void> _createPushNotificationChannel() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    const channel = AndroidNotificationChannel(
+      channelPush,
+      'Push Notifications (FCM)',
+      description: 'Notifikasi push dari Firebase Cloud Messaging',
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+    );
+    await androidPlugin?.createNotificationChannel(channel);
   }
 
   /// Set timezone lokal Indonesia (WIB)
@@ -147,7 +167,41 @@ class NotificationService extends GetxService {
     ),
   );
 
+  NotificationDetails get _pushDetails => const NotificationDetails(
+    android: AndroidNotificationDetails(
+      channelPush,
+      'Push Notifications (FCM)',
+      channelDescription: 'Notifikasi push dari Firebase Cloud Messaging',
+      importance: Importance.max,
+      priority: Priority.max,
+      icon: '@mipmap/ic_launcher',
+      playSound: true,
+      enableVibration: true,
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    ),
+  );
+
   // ─────────────────── PUBLIC METHODS ───────────────────
+
+  /// Tampilkan Push Notification (FCM) saat aplikasi di foreground
+  Future<void> showPushNotification({
+    required String title,
+    required String body,
+    String? payload,
+    int? id,
+  }) async {
+    await _show(
+      id: id ?? DateTime.now().millisecondsSinceEpoch.remainder(100000),
+      title: title,
+      body: body,
+      payload: payload,
+      details: _pushDetails,
+    );
+  }
 
   /// Tampilkan notifikasi saat Todo baru berhasil ditambahkan
   Future<void> showTodoAdded({

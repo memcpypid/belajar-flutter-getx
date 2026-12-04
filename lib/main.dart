@@ -1,3 +1,5 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -8,10 +10,18 @@ import 'app/data/repositories/auth_repository.dart';
 import 'app/data/repositories/todo_repository.dart';
 import 'app/data/services/auth_service.dart';
 import 'app/data/services/notification_service.dart';
+import 'app/data/services/push_notification_service.dart';
 import 'app/routes/app_pages.dart';
+import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi Firebase menggunakan konfigurasi hasil FlutterFire CLI
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Daftarkan background message handler FCM sebelum runApp
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
   // Inisialisasi local storage GetStorage
   await GetStorage.init();
@@ -19,6 +29,7 @@ void main() async {
   // Inisialisasi Global Services & Providers
   final authService = await Get.putAsync(() => AuthService().init());
   await Get.putAsync(() => NotificationService().init());
+  await Get.putAsync(() => PushNotificationService().init());
   Get.put(ApiProvider(), permanent: true);
   Get.lazyPut(() => AuthRepository(apiProvider: Get.find()), fenix: true);
   Get.lazyPut(() => TodoRepository(apiProvider: Get.find()), fenix: true);

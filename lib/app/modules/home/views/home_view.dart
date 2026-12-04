@@ -1,8 +1,10 @@
 import 'package:belajar_flutter_get/app/core/theme/app_colors.dart';
 import 'package:belajar_flutter_get/app/data/models/todo_model.dart';
 import 'package:belajar_flutter_get/app/data/services/notification_service.dart';
+import 'package:belajar_flutter_get/app/data/services/push_notification_service.dart';
 import 'package:belajar_flutter_get/app/data/services/storage_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../controllers/home_controller.dart';
@@ -222,6 +224,9 @@ class HomeView extends GetView<HomeController> {
     final notif = Get.isRegistered<NotificationService>()
         ? NotificationService.to
         : null;
+    final pushNotif = Get.isRegistered<PushNotificationService>()
+        ? PushNotificationService.to
+        : null;
 
     Get.bottomSheet(
       Container(
@@ -230,113 +235,267 @@ class HomeView extends GetView<HomeController> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              '🔔 Test Notifikasi',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: 20),
+              Text(
+                '🔔 Notifikasi & Push (FCM)',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Coba berbagai jenis local notification yang tersedia.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-            ),
-            const SizedBox(height: 20),
-            _buildNotifTestTile(
-              icon: Icons.add_task_rounded,
-              color: AppColors.primary,
-              title: 'Simulasi: Tambah Todo',
-              subtitle: 'Notifikasi muncul saat todo berhasil ditambahkan',
-              onTap: () {
-                Get.back();
-                notif?.showTodoAdded(
-                  todoTitle: 'Beli kopi & roti bakar',
-                  priority: 'high',
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            _buildNotifTestTile(
-              icon: Icons.check_circle_rounded,
-              color: const Color(0xFF2ED573),
-              title: 'Simulasi: Todo Selesai',
-              subtitle: 'Notifikasi muncul saat todo di-mark completed',
-              onTap: () {
-                Get.back();
-                notif?.showTodoCompleted(todoTitle: 'Meeting dengan klien');
-              },
-            ),
-            const SizedBox(height: 10),
-            _buildNotifTestTile(
-              icon: Icons.waving_hand_rounded,
-              color: const Color(0xFFFFBE0B),
-              title: 'Simulasi: Welcome Summary',
-              subtitle: 'Ringkasan todo aktif saat app dibuka',
-              onTap: () {
-                Get.back();
-                notif?.showWelcomeSummary(
-                  activeTodos: controller.activeTodos,
-                  userName: controller.currentUser?.name ?? 'Bos',
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            _buildNotifTestTile(
-              icon: Icons.alarm_rounded,
-              color: const Color(0xFF48C6EF),
-              title: 'Jadwalkan Daily Reminder',
-              subtitle: 'Pengingat otomatis setiap hari jam 09:00 WIB',
-              onTap: () {
-                Get.back();
-                notif?.scheduleDailyReminder(
-                  activeTodosCount: controller.activeTodos,
-                );
-                Get.snackbar(
-                  '⏰ Reminder Dijadwalkan!',
-                  'Kamu akan diingatkan setiap hari jam 09:00 WIB.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: AppColors.cardBg,
-                  colorText: AppColors.textPrimary,
-                  duration: const Duration(seconds: 3),
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-            _buildNotifTestTile(
-              icon: Icons.notifications_off_rounded,
-              color: AppColors.high,
-              title: 'Batalkan Semua Notifikasi',
-              subtitle: 'Hapus semua notifikasi & reminder yang terjadwal',
-              onTap: () {
-                Get.back();
-                notif?.cancelAll();
-                Get.snackbar(
-                  'Notifikasi Dibatalkan',
-                  'Semua jadwal notifikasi telah dihapus.',
-                  snackPosition: SnackPosition.BOTTOM,
-                  backgroundColor: AppColors.cardBg,
-                  colorText: AppColors.textPrimary,
-                );
-              },
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                'Coba local notification & salin FCM Token untuk uji push dari Firebase Console.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              ),
+              if (pushNotif != null) ...[
+                const SizedBox(height: 16),
+                Obx(() {
+                  final token = pushNotif.fcmToken.value;
+                  return Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.inputBg,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.cloud_done_rounded,
+                              color: Color(0xFFFF9F43),
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Firebase Cloud Messaging Token',
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () async {
+                                await pushNotif.refreshToken();
+                              },
+                              child: Icon(
+                                Icons.refresh_rounded,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          token.isEmpty
+                              ? 'Token belum tersedia (pastikan Google Play Services aktif)'
+                              : token,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                            fontFamily: 'monospace',
+                          ),
+                        ),
+                        if (token.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    Clipboard.setData(
+                                      ClipboardData(text: token),
+                                    );
+                                    Get.snackbar(
+                                      'FCM Token Disalin!',
+                                      'Paste di Firebase Console -> Messaging -> Send test message',
+                                      snackPosition: SnackPosition.BOTTOM,
+                                      backgroundColor: AppColors.cardBg,
+                                      colorText: AppColors.textPrimary,
+                                    );
+                                  },
+                                  icon: const Icon(Icons.copy_rounded, size: 15),
+                                  label: const Text(
+                                    'Salin Token',
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.primary,
+                                    side: BorderSide(
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.4,
+                                      ),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  if (pushNotif.isSubscribedToTopic.value) {
+                                    pushNotif.unsubscribeFromTopic(
+                                      PushNotificationService.defaultTopic,
+                                    );
+                                  } else {
+                                    pushNotif.subscribeToTopic(
+                                      PushNotificationService.defaultTopic,
+                                    );
+                                  }
+                                },
+                                icon: Icon(
+                                  pushNotif.isSubscribedToTopic.value
+                                      ? Icons.notifications_active_rounded
+                                      : Icons.notifications_none_rounded,
+                                  size: 15,
+                                ),
+                                label: Text(
+                                  pushNotif.isSubscribedToTopic.value
+                                      ? 'Topic: ON'
+                                      : 'Topic: OFF',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor:
+                                      pushNotif.isSubscribedToTopic.value
+                                          ? const Color(0xFF2ED573)
+                                          : AppColors.textSecondary,
+                                  side: BorderSide(color: AppColors.border),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
+              ],
+              const SizedBox(height: 16),
+              _buildNotifTestTile(
+                icon: Icons.bolt_rounded,
+                color: const Color(0xFFFF9F43),
+                title: 'Simulasi: Foreground Push (FCM)',
+                subtitle: 'Tampilkan contoh push notification di foreground',
+                onTap: () {
+                  Get.back();
+                  notif?.showPushNotification(
+                    title: 'Push Notification Masuk!',
+                    body: 'Ini simulasi pesan FCM saat aplikasi foreground.',
+                    payload: '{"action":"refresh_todos"}',
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildNotifTestTile(
+                icon: Icons.add_task_rounded,
+                color: AppColors.primary,
+                title: 'Simulasi: Tambah Todo',
+                subtitle: 'Notifikasi muncul saat todo berhasil ditambahkan',
+                onTap: () {
+                  Get.back();
+                  notif?.showTodoAdded(
+                    todoTitle: 'Beli kopi & roti bakar',
+                    priority: 'high',
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildNotifTestTile(
+                icon: Icons.check_circle_rounded,
+                color: const Color(0xFF2ED573),
+                title: 'Simulasi: Todo Selesai',
+                subtitle: 'Notifikasi muncul saat todo di-mark completed',
+                onTap: () {
+                  Get.back();
+                  notif?.showTodoCompleted(todoTitle: 'Meeting dengan klien');
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildNotifTestTile(
+                icon: Icons.waving_hand_rounded,
+                color: const Color(0xFFFFBE0B),
+                title: 'Simulasi: Welcome Summary',
+                subtitle: 'Ringkasan todo aktif saat app dibuka',
+                onTap: () {
+                  Get.back();
+                  notif?.showWelcomeSummary(
+                    activeTodos: controller.activeTodos,
+                    userName: controller.currentUser?.name ?? 'Bos',
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildNotifTestTile(
+                icon: Icons.alarm_rounded,
+                color: const Color(0xFF48C6EF),
+                title: 'Jadwalkan Daily Reminder',
+                subtitle: 'Pengingat otomatis setiap hari jam 09:00 WIB',
+                onTap: () {
+                  Get.back();
+                  notif?.scheduleDailyReminder(
+                    activeTodosCount: controller.activeTodos,
+                  );
+                  Get.snackbar(
+                    '⏰ Reminder Dijadwalkan!',
+                    'Kamu akan diingatkan setiap hari jam 09:00 WIB.',
+                    snackPosition: SnackPosition.BOTTOM,
+                    backgroundColor: AppColors.cardBg,
+                    colorText: AppColors.textPrimary,
+                    duration: const Duration(seconds: 3),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              _buildNotifTestTile(
+                icon: Icons.notifications_off_rounded,
+                color: AppColors.high,
+                title: 'Batalkan Semua Notifikasi',
+                subtitle: 'Hapus semua notifikasi & reminder yang terjadwal',
+                onTap: () {
+                  Get.back();
+                  notif?.cancelAll();
+                  Get.snackbar(
+                    'Notifikasi Dibatalkan',
+                    'Semua jadwal notifikasi telah dihapus.',
+                    snackPosition: SnackPosition.BOTTOM,
+                    backgroundColor: AppColors.cardBg,
+                    colorText: AppColors.textPrimary,
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
       isScrollControlled: true,
